@@ -11,6 +11,7 @@
 - 列表、搜索、自动分页
 - 在线播放（Media3 / ExoPlayer，支持 mp4 与 HLS）
 - 收藏、观看历史
+- 人机验证：识别 Cloudflare 等验证页，打开 WebView 由用户手动通过，Cookie 与 OkHttp、播放器、下载器共用
 - 下载：mp4 直链，以及未加密 HLS（拼接为 .ts），后台前台服务运行
 
 ## 技术栈
@@ -40,5 +41,6 @@ APK 输出：`app/build/outputs/apk/debug/app-debug.apk`
 ## 已知限制
 
 - 站点改版会导致解析失效，需要更新对应解析器
-- 不支持加密 HLS 下载，不处理人机验证页面
+- 不支持加密 HLS 下载，验证码只能由用户在 WebView 中手动完成（严格指纹校验的验证可能通不过）
 - 为兼容 http 采集站开启了 `usesCleartextTraffic`
+
