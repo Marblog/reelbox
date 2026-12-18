@@ -27,6 +27,6 @@ class XVideosSource : VideoSource {
         val html = Http.get(pageUrl, baseUrl)
         fun find(fn: String) = Regex("""$fn\('([^']+)'\)""").find(html)?.groupValues?.get(1)
         return find("setVideoHLS") ?: find("setVideoUrlHigh") ?: find("setVideoUrlLow")
-            ?: error("未解析到播放地址，页面结构可能已变化")
+            ?: error("鏈В鏋愬埌鎾斁鍦板潃锛岄〉闈㈢粨鏋勫彲鑳藉凡鍙樺寲")
     }
 }

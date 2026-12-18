@@ -6,7 +6,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
-/** ±£´æÇ°ÏÈ²âÁ¬Í¨ĞÔ£»Á¬²»ÉÏ·µ»Ø´íÎóĞÅÏ¢£¬ÓÉ½çÃæÌáÊ¾ÓÃ»§¸ü»»µØÖ·¡£ */
+/** ä¿å­˜å‰å…ˆæµ‹è¿é€šæ€§ï¼›è¿ä¸ä¸Šè¿”å›é”™è¯¯ä¿¡æ¯ï¼Œç”±ç•Œé¢æç¤ºç”¨æˆ·æ›´æ¢åœ°å€ã€‚ */
 class SiteRepository(private val dao: SiteAddressDao) {
     private val client = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS).build()
@@ -17,7 +17,7 @@ class SiteRepository(private val dao: SiteAddressDao) {
     suspend fun check(url: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             client.newCall(Request.Builder().url(url).head().build()).execute().use {
-                check(it.code < 500) { "·şÎñÆ÷·µ»Ø ${it.code}" }
+                check(it.code < 500) { "æœåŠ¡å™¨è¿”å› ${it.code}" }
             }
         }
     }

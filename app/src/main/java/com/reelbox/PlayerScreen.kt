@@ -1,4 +1,4 @@
-﻿package com.reelbox
+package com.reelbox
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier

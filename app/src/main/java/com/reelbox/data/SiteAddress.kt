@@ -1,4 +1,4 @@
-﻿package com.reelbox.data
+package com.reelbox.data
 
 import android.content.Context
 import androidx.room.*

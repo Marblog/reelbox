@@ -1,4 +1,4 @@
-﻿package com.reelbox.source
+package com.reelbox.source
 
 import android.webkit.CookieManager
 import kotlinx.coroutines.Dispatchers

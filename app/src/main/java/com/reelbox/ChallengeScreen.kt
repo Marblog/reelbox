@@ -1,4 +1,4 @@
-﻿package com.reelbox
+package com.reelbox
 
 import android.annotation.SuppressLint
 import android.webkit.CookieManager

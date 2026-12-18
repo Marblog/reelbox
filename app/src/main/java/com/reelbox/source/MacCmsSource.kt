@@ -1,4 +1,4 @@
-﻿package com.reelbox.source
+package com.reelbox.source
 
 import org.json.JSONObject
 import java.net.URLEncoder

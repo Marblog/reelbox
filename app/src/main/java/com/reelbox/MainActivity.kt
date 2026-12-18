@@ -1,4 +1,4 @@
-﻿package com.reelbox
+package com.reelbox
 
 import android.os.Bundle
 import android.widget.Toast

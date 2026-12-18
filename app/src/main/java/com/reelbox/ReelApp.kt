@@ -1,4 +1,4 @@
-﻿package com.reelbox
+package com.reelbox
 
 import android.app.Application
 import com.reelbox.data.AppDb

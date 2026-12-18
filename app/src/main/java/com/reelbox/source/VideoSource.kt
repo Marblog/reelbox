@@ -2,12 +2,12 @@ package com.reelbox.source
 
 data class VideoItem(val title: String, val pageUrl: String, val cover: String?)
 
-/** Ã¿¸öÕ¾µãÊµÏÖÒ»¸ö½âÎöÆ÷£»baseUrl À´×ÔÊı¾İ¿âÖĞÓÃ»§±£´æµÄµ±Ç°µØÖ·¡£ */
+/** æ¯ä¸ªç«™ç‚¹å®ç°ä¸€ä¸ªè§£æå™¨ï¼›baseUrl æ¥è‡ªæ•°æ®åº“ä¸­ç”¨æˆ·ä¿å­˜çš„å½“å‰åœ°å€ã€‚ */
 interface VideoSource {
     val id: String
     val name: String
     suspend fun list(baseUrl: String, page: Int): List<VideoItem>
     suspend fun search(baseUrl: String, keyword: String, page: Int): List<VideoItem>
-    /** ½âÎö³ö×îÖÕ¿É²¥·ÅµØÖ·£¨mp4 »ò m3u8£©¡£ */
+    /** è§£æå‡ºæœ€ç»ˆå¯æ’­æ”¾åœ°å€ï¼ˆmp4 æˆ– m3u8ï¼‰ã€‚ */
     suspend fun resolvePlayUrl(baseUrl: String, pageUrl: String): String
 }
