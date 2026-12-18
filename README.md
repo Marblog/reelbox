@@ -1,0 +1,44 @@
+﻿# Reelbox
+
+一个自用学习的 Android 视频解析播放器：多站点可插拔解析、用户自行保存站点地址、连不上时提示更换地址。
+
+> 仅供个人学习研究。请遵守当地法律及目标站点条款，内容版权归原站点所有。本项目不提供任何站点地址或内容。
+
+## 功能
+
+- 多站点：`VideoSource` 接口 + 每站一个解析器，目前内置 XVideos（HTML 解析）和通用 MacCMS 采集接口（JSON）
+- 站点地址由用户填写，保存到 Room 数据库；保存前先测连通性；加载/播放失败时弹窗提示更换地址
+- 列表、搜索、自动分页
+- 在线播放（Media3 / ExoPlayer，支持 mp4 与 HLS）
+- 收藏、观看历史
+- 下载：mp4 直链，以及未加密 HLS（拼接为 .ts），后台前台服务运行
+
+## 技术栈
+
+Kotlin · Jetpack Compose · Room · OkHttp · jsoup · Media3 · Coil · WorkManager
+
+## 构建
+
+需要 JDK 17+ 与 Android SDK 35。
+
+```
+./gradlew assembleDebug
+```
+
+APK 输出：`app/build/outputs/apk/debug/app-debug.apk`
+
+## 使用
+
+1. 打开“地址”页，输入站点根地址并保存（MacCMS 站点填其根域名）
+2. 回到“首页”，可在左上角切换站点，搜索或滑动浏览
+3. 点击封面播放；卡片上可收藏或下载
+
+## 新增站点
+
+在 `source/` 下实现 `VideoSource`（`list`、`search`、`resolvePlayUrl`），并在 `Sources.kt` 中注册即可。
+
+## 已知限制
+
+- 站点改版会导致解析失效，需要更新对应解析器
+- 不支持加密 HLS 下载，不处理人机验证页面
+- 为兼容 http 采集站开启了 `usesCleartextTraffic`
