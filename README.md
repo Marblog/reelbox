@@ -9,10 +9,10 @@
 - 多站点：`VideoSource` 接口 + 每站一个解析器，目前内置 XVideos（HTML 解析）和通用 MacCMS 采集接口（JSON）
 - 站点地址由用户填写，保存到 Room 数据库；保存前先测连通性；加载/播放失败时弹窗提示更换地址
 - 列表、搜索、自动分页
-- 在线播放（Media3 / ExoPlayer，支持 mp4 与 HLS）
-- 收藏、观看历史
+- 在线播放（Media3 / ExoPlayer，支持 mp4 与 HLS、记住播放进度、横屏全屏、清晰度切换）
+- 收藏、观看历史（显示观看进度）
 - 人机验证：识别 Cloudflare 等验证页，打开 WebView 由用户手动通过，Cookie 与 OkHttp、播放器、下载器共用
-- 下载：mp4 直链，以及未加密 HLS（4 路并发、分片失败重试，拼接为 .ts），后台前台服务运行
+- 下载：mp4 断点续传，以及 HLS（支持 AES-128 解密、4 路并发、分片续传与重试，拼接为 .ts），支持暂停/继续与导出到系统相册 `Movies/Reelbox`
 - 备用地址：同一站点可保存多个地址，当前地址连不上时自动切换到可用的备用地址
 
 ## 技术栈
@@ -48,6 +48,6 @@ APK 输出：`app/build/outputs/apk/debug/app-debug.apk`
 ## 已知限制
 
 - 站点改版会导致解析失效，需要更新对应解析器
-- 不支持加密 HLS 下载，验证码只能由用户在 WebView 中手动完成（严格指纹校验的验证可能通不过）
+- 仅支持未加密或 AES-128 加密的 HLS 下载（不支持 SAMPLE-AES 等其他加密），验证码只能由用户在 WebView 中手动完成（严格指纹校验的验证可能通不过）
 - 为兼容 http 采集站开启了 `usesCleartextTraffic`
 

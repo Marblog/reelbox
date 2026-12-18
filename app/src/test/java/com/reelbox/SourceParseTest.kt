@@ -6,6 +6,10 @@ import com.reelbox.source.XVideosSource
 import okhttp3.Headers
 import org.junit.Assert.*
 import org.junit.Test
+import java.net.URI
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 class SourceParseTest {
     @Test fun xvideosListParsing() {
@@ -38,5 +42,23 @@ class SourceParseTest {
         assertTrue(Http.isChallenge(503, Headers.headersOf(), "<title>Just a moment...</title>"))
         assertFalse(Http.isChallenge(200, Headers.headersOf(), "Just a moment"))
         assertFalse(Http.isChallenge(404, Headers.headersOf(), "not found"))
+    }
+
+    @Test fun hlsKeyAndAesDecrypt() {
+        val base = URI("https://cdn.example/v/index.m3u8")
+        val k1 = parseHlsKey("""#EXT-X-KEY:METHOD=AES-128,URI="enc.key",IV=0x00000000000000000000000000000005""", base)
+        assertNotNull(k1)
+        assertEquals("https://cdn.example/v/enc.key", k1!!.uri)
+        assertEquals("00000000000000000000000000000005", k1.ivHex)
+        assertNull(parseHlsKey("#EXT-X-KEY:METHOD=NONE", base))
+
+        val key = ByteArray(16) { (it + 1).toByte() }
+        val iv = buildIv(null, 7L)
+        assertEquals(7, iv[15].toInt())
+        val plain = "hello hls segment".encodeToByteArray()
+        val enc = Cipher.getInstance("AES/CBC/PKCS5Padding").apply {
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv))
+        }.doFinal(plain)
+        assertArrayEquals(plain, decryptAes128(enc, key, iv))
     }
 }
