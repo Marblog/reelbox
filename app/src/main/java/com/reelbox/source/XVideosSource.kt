@@ -12,7 +12,7 @@ class XVideosSource : VideoSource {
     override suspend fun search(baseUrl: String, keyword: String, page: Int) =
         parse(baseUrl, Http.get("$baseUrl/?k=${URLEncoder.encode(keyword, "UTF-8")}&p=${maxOf(page - 1, 0)}"))
 
-    private fun parse(baseUrl: String, html: String): List<VideoItem> =
+    internal fun parse(baseUrl: String, html: String): List<VideoItem> =
         Jsoup.parse(html, baseUrl).select("div.thumb-block").mapNotNull { el ->
             val a = el.selectFirst("p.title a") ?: return@mapNotNull null
             val img = el.selectFirst("img")
@@ -24,7 +24,10 @@ class XVideosSource : VideoSource {
         }
 
     override suspend fun resolvePlayUrl(baseUrl: String, pageUrl: String): String {
-        val html = Http.get(pageUrl, baseUrl)
+        return extractPlayUrl(Http.get(pageUrl, baseUrl))
+    }
+
+    internal fun extractPlayUrl(html: String): String {
         fun find(fn: String) = Regex("""$fn\('([^']+)'\)""").find(html)?.groupValues?.get(1)
         return find("setVideoHLS") ?: find("setVideoUrlHigh") ?: find("setVideoUrlLow")
             ?: error("未解析到播放地址，页面结构可能已变化")

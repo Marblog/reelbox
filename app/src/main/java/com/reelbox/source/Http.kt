@@ -40,7 +40,7 @@ object Http {
 
     private val markers = listOf("Just a moment", "cf-chl", "challenge-platform", "g-recaptcha", "hcaptcha", "cf-turnstile")
 
-    private fun isChallenge(code: Int, headers: Headers, body: String): Boolean {
+    internal fun isChallenge(code: Int, headers: Headers, body: String): Boolean {
         if (code != 403 && code != 503 && code != 429) return false
         if (headers["cf-mitigated"] == "challenge") return true
         return markers.any { body.contains(it, ignoreCase = true) }

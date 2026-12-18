@@ -26,7 +26,7 @@ class MacCmsSource : VideoSource {
     }
 
     /** vod_play_url 格式：线路1名$$$线路2 ；线路内 集名$地址#集名$地址。优先 m3u8。 */
-    private fun pickUrl(raw: String): String? {
+    internal fun pickUrl(raw: String): String? {
         val urls = raw.split("$$$").flatMap { line -> line.split("#").mapNotNull { it.substringAfter("$", "").ifBlank { null } } }
             .filter { it.startsWith("http") }
         return urls.firstOrNull { it.substringBefore('?').endsWith(".m3u8") } ?: urls.firstOrNull()

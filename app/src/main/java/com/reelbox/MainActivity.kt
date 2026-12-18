@@ -20,6 +20,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import coil3.compose.AsyncImage
 import com.reelbox.data.*
 import com.reelbox.source.*
@@ -45,11 +48,13 @@ fun Root(app: ReelApp) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var tab by remember { mutableIntStateOf(0) }
-    var sourceId by remember { mutableStateOf(Sources.all.first().id) }
+    val vm: HomeViewModel = viewModel(factory = viewModelFactory { initializer { HomeViewModel(app) } })
+    val hs by vm.state.collectAsState()
+    val sourceId = hs.sourceId
     var playUrl by remember { mutableStateOf<String?>(null) }
     var playError by remember { mutableStateOf<String?>(null) }
     var challengeUrl by remember { mutableStateOf<String?>(null) }
-    var reloadKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(hs.challenge) { hs.challenge?.let { challengeUrl = it } }
     fun fail(prefix: String, e: Throwable) { if (e is ChallengeException) challengeUrl = e.url else playError = "$prefix${e.message}" }
     val lib = app.db.libraryDao()
 
@@ -82,11 +87,11 @@ fun Root(app: ReelApp) {
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             if (challengeUrl != null) {
-                ChallengeScreen(challengeUrl!!) { challengeUrl = null; reloadKey++ }
+                ChallengeScreen(challengeUrl!!) { challengeUrl = null; vm.consumeChallenge() }
             } else if (playUrl != null) {
                 PlayerScreen(playUrl!!, onError = { playError = "播放失败（$it），地址可能已失效" }, Modifier.fillMaxSize())
             } else when (tab) {
-                0 -> HomeScreen(app, sourceId, { sourceId = it }, { s, i -> play(s, i) }, { s, i -> download(s, i) }, lib, scope, reloadKey) { challengeUrl = it }
+                0 -> HomeScreen(vm, hs, { s, i -> play(s, i) }, { s, i -> download(s, i) }, lib, scope)
                 1 -> FavoriteScreen(lib, { s, i -> play(s, i) }, scope)
                 2 -> HistoryScreen(lib, { s, i -> play(s, i) }, scope)
                 3 -> DownloadScreen { playUrl = it }
@@ -131,65 +136,34 @@ fun VideoCard(
 
 @Composable
 fun HomeScreen(
-    app: ReelApp, sourceId: String, onSource: (String) -> Unit,
+    vm: HomeViewModel, state: HomeState,
     onPlay: (String, VideoItem) -> Unit, onDownload: (String, VideoItem) -> Unit,
-    lib: LibraryDao, scope: CoroutineScope, reloadKey: Int, onChallenge: (String) -> Unit,
+    lib: LibraryDao, scope: CoroutineScope,
 ) {
-    val source = Sources.byId(sourceId)
-    var items by remember(sourceId) { mutableStateOf<List<VideoItem>>(emptyList()) }
-    var page by remember(sourceId) { mutableIntStateOf(0) }
-    var query by remember(sourceId) { mutableStateOf("") }
-    var keyword by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    var hasMore by remember(sourceId) { mutableStateOf(true) }
-    var error by remember(sourceId) { mutableStateOf<String?>(null) }
+    val source = Sources.byId(state.sourceId)
+    var keyword by remember { mutableStateOf(state.query) }
     var menu by remember { mutableStateOf(false) }
-
-    fun loadNext() {
-        if (loading || !hasMore) return
-        scope.launch {
-            val base = app.repo.activeUrl(source.id)
-            if (base == null) { error = "尚未设置“${source.name}”的地址，请到“地址”页添加"; return@launch }
-            loading = true; error = null
-            val next = page + 1
-            runCatching { if (query.isBlank()) source.list(base, next) else source.search(base, query, next) }
-                .onSuccess { r ->
-                    val known = items.map { it.pageUrl }.toSet()
-                    val fresh = r.filter { it.pageUrl !in known }
-                    if (fresh.isEmpty()) hasMore = false
-                    items = items + fresh; page = next
-                }
-                .onFailure {
-                    if (it is ChallengeException) { error = "需要人机验证"; onChallenge(it.url) }
-                    else error = "无法连接或解析失败：${it.message}。请检查或更换地址"
-                }
-            loading = false
-        }
-    }
-    fun reset(q: String) { query = q; items = emptyList(); page = 0; hasMore = true; loadNext() }
-
-    LaunchedEffect(sourceId, reloadKey) { if (items.isEmpty()) loadNext() }
     val gridState = rememberLazyGridState()
     val nearEnd by remember {
-        derivedStateOf { (gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= items.size - 4 && items.isNotEmpty() }
+        derivedStateOf { (gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= state.items.size - 4 && state.items.isNotEmpty() }
     }
-    LaunchedEffect(nearEnd) { if (nearEnd) loadNext() }
+    LaunchedEffect(nearEnd) { if (nearEnd) vm.loadNext() }
 
     Column(Modifier.fillMaxSize().padding(8.dp)) {
         Row {
             Box {
                 TextButton({ menu = true }) { Text(source.name) }
                 DropdownMenu(menu, { menu = false }) {
-                    Sources.all.forEach { s -> DropdownMenuItem({ Text(s.name) }, { menu = false; onSource(s.id) }) }
+                    Sources.all.forEach { s -> DropdownMenuItem({ Text(s.name) }, { menu = false; keyword = ""; vm.setSource(s.id) }) }
                 }
             }
             OutlinedTextField(keyword, { keyword = it }, Modifier.weight(1f), singleLine = true, label = { Text("搜索") })
-            TextButton({ reset(keyword) }) { Text("搜索") }
+            TextButton({ vm.search(keyword) }) { Text("搜索") }
         }
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         LazyVerticalGrid(GridCells.Fixed(2), state = gridState) {
-            itemsIndexed(items) { _, v ->
+            itemsIndexed(state.items) { _, v ->
                 VideoCard(v, source.id, lib, scope, { onPlay(source.id, v) }, { onDownload(source.id, v) })
             }
         }

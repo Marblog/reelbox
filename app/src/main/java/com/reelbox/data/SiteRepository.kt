@@ -29,6 +29,13 @@ class SiteRepository(private val dao: SiteAddressDao) {
             dao.setActive(siteId, id)
         }
     }
+    /** 当前地址不可用时，依次尝试该站点的备用地址，成功则切换为当前地址。 */
+    suspend fun failover(siteId: String): Boolean {
+        for (a in dao.others(siteId)) {
+            if (check(a.baseUrl).isSuccess) { dao.setActive(siteId, a.id); return true }
+        }
+        return false
+    }
     suspend fun setActive(siteId: String, id: Long) = dao.setActive(siteId, id)
     suspend fun remove(a: SiteAddress) = dao.delete(a)
 }

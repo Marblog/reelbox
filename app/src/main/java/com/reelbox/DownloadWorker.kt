@@ -10,6 +10,9 @@ import androidx.work.*
 import com.reelbox.source.Http
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
@@ -96,12 +99,23 @@ class DownloadWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p
         require(segs.isNotEmpty()) { "没有分片" }
         withContext(Dispatchers.IO) {
             out.outputStream().buffered().use { os ->
-                segs.forEachIndexed { i, s ->
-                    os.write(Http.bytes(s, referer))
-                    DownloadState.set(name, (i + 1) * 100 / segs.size)
+                var done = 0
+                for (chunk in segs.chunked(4)) { // 4 路并发，按顺序写入
+                    val parts = chunk.map { s -> async { retry(3) { Http.bytes(s, referer) } } }.awaitAll()
+                    parts.forEach { os.write(it) }
+                    done += chunk.size
+                    DownloadState.set(name, done * 100 / segs.size)
                 }
             }
         }
+    }
+
+    private suspend fun <T> retry(times: Int, block: suspend () -> T): T {
+        var last: Exception? = null
+        for (i in 1..times) {
+            try { return block() } catch (e: CancellationException) { throw e } catch (e: Exception) { last = e; delay(500L * i) }
+        }
+        throw last!!
     }
 
     private fun foreground(title: String): ForegroundInfo {

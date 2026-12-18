@@ -12,7 +12,8 @@
 - 在线播放（Media3 / ExoPlayer，支持 mp4 与 HLS）
 - 收藏、观看历史
 - 人机验证：识别 Cloudflare 等验证页，打开 WebView 由用户手动通过，Cookie 与 OkHttp、播放器、下载器共用
-- 下载：mp4 直链，以及未加密 HLS（拼接为 .ts），后台前台服务运行
+- 下载：mp4 直链，以及未加密 HLS（4 路并发、分片失败重试，拼接为 .ts），后台前台服务运行
+- 备用地址：同一站点可保存多个地址，当前地址连不上时自动切换到可用的备用地址
 
 ## 技术栈
 
@@ -27,6 +28,12 @@ Kotlin · Jetpack Compose · Room · OkHttp · jsoup · Media3 · Coil · WorkMa
 ```
 
 APK 输出：`app/build/outputs/apk/debug/app-debug.apk`
+
+## 测试
+
+```
+./gradlew testDebugUnitTest
+```
 
 ## 使用
 

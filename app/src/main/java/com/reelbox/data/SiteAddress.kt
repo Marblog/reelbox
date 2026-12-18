@@ -28,6 +28,8 @@ interface SiteAddressDao {
     fun observe(siteId: String): Flow<List<SiteAddress>>
     @Query("SELECT * FROM site_address WHERE siteId = :siteId AND isActive = 1 LIMIT 1")
     suspend fun active(siteId: String): SiteAddress?
+    @Query("SELECT * FROM site_address WHERE siteId = :siteId AND isActive = 0 ORDER BY id DESC")
+    suspend fun others(siteId: String): List<SiteAddress>
     @Insert suspend fun insert(a: SiteAddress): Long
     @Query("UPDATE site_address SET isActive = (id = :id) WHERE siteId = :siteId")
     suspend fun setActive(siteId: String, id: Long)
