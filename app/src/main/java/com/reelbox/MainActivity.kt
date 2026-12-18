@@ -48,6 +48,9 @@ fun Root(app: ReelApp) {
     var sourceId by remember { mutableStateOf(Sources.all.first().id) }
     var playUrl by remember { mutableStateOf<String?>(null) }
     var playError by remember { mutableStateOf<String?>(null) }
+    var challengeUrl by remember { mutableStateOf<String?>(null) }
+    var reloadKey by remember { mutableIntStateOf(0) }
+    fun fail(prefix: String, e: Throwable) { if (e is ChallengeException) challengeUrl = e.url else playError = "$prefix${e.message}" }
     val lib = app.db.libraryDao()
 
     /** 解析并播放，同时写入历史。 */
@@ -58,7 +61,7 @@ fun Root(app: ReelApp) {
         }.onSuccess {
             lib.addHistory(History(item.pageUrl, siteId, item.title, item.cover, System.currentTimeMillis()))
             playUrl = it
-        }.onFailure { playError = "解析失败：${it.message}" }
+        }.onFailure { fail("解析失败：", it) }
     }
     fun download(siteId: String, item: VideoItem) = scope.launch {
         runCatching {
@@ -67,7 +70,7 @@ fun Root(app: ReelApp) {
         }.onSuccess {
             DownloadState.enqueue(ctx, item.title, it, null)
             Toast.makeText(ctx, "已加入下载", Toast.LENGTH_SHORT).show()
-        }.onFailure { playError = "下载解析失败：${it.message}" }
+        }.onFailure { fail("下载解析失败：", it) }
     }
 
     BackHandler(playUrl != null) { playUrl = null }
@@ -78,10 +81,12 @@ fun Root(app: ReelApp) {
         }
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            if (playUrl != null) {
+            if (challengeUrl != null) {
+                ChallengeScreen(challengeUrl!!) { challengeUrl = null; reloadKey++ }
+            } else if (playUrl != null) {
                 PlayerScreen(playUrl!!, onError = { playError = "播放失败（$it），地址可能已失效" }, Modifier.fillMaxSize())
             } else when (tab) {
-                0 -> HomeScreen(app, sourceId, { sourceId = it }, { s, i -> play(s, i) }, { s, i -> download(s, i) }, lib, scope)
+                0 -> HomeScreen(app, sourceId, { sourceId = it }, { s, i -> play(s, i) }, { s, i -> download(s, i) }, lib, scope, reloadKey) { challengeUrl = it }
                 1 -> FavoriteScreen(lib, { s, i -> play(s, i) }, scope)
                 2 -> HistoryScreen(lib, { s, i -> play(s, i) }, scope)
                 3 -> DownloadScreen { playUrl = it }
@@ -128,7 +133,7 @@ fun VideoCard(
 fun HomeScreen(
     app: ReelApp, sourceId: String, onSource: (String) -> Unit,
     onPlay: (String, VideoItem) -> Unit, onDownload: (String, VideoItem) -> Unit,
-    lib: LibraryDao, scope: CoroutineScope,
+    lib: LibraryDao, scope: CoroutineScope, reloadKey: Int, onChallenge: (String) -> Unit,
 ) {
     val source = Sources.byId(sourceId)
     var items by remember(sourceId) { mutableStateOf<List<VideoItem>>(emptyList()) }
@@ -154,13 +159,16 @@ fun HomeScreen(
                     if (fresh.isEmpty()) hasMore = false
                     items = items + fresh; page = next
                 }
-                .onFailure { error = "无法连接或解析失败：${it.message}。请检查或更换地址" }
+                .onFailure {
+                    if (it is ChallengeException) { error = "需要人机验证"; onChallenge(it.url) }
+                    else error = "无法连接或解析失败：${it.message}。请检查或更换地址"
+                }
             loading = false
         }
     }
     fun reset(q: String) { query = q; items = emptyList(); page = 0; hasMore = true; loadNext() }
 
-    LaunchedEffect(sourceId) { loadNext() }
+    LaunchedEffect(sourceId, reloadKey) { if (items.isEmpty()) loadNext() }
     val gridState = rememberLazyGridState()
     val nearEnd by remember {
         derivedStateOf { (gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= items.size - 4 && items.isNotEmpty() }
@@ -268,3 +276,4 @@ fun SiteScreen(repo: SiteRepository, siteId: String) {
         } }
     }
 }
+
